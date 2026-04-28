@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPG Master Tool</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#020617">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        :root {
+            --bg-main: #020617;
+            --bg-card: #0f172a;
+            --bg-input: #1e293b;
+            --accent-primary: #2dd4bf;
+            --accent-secondary: #818cf8;
+            --accent-muted: #14b8a6;
+            --text-title: #f8fafc;
+            --text-body: #cbd5e1;
+            --text-dim: #64748b;
+            --border: #334155;
+            --border-focus: #475569;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-body);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 500px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
+
+        h1 {
+            color: var(--text-title);
+            text-align: center;
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin: 20px 0;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+
+        h2 { margin: 0; font-size: 1.1rem; color: var(--text-title); font-weight: 600; }
+
+        .input-group { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        select, input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus { border-color: var(--accent-primary); }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary { background: var(--accent-primary); color: var(--bg-main); }
+        .btn-primary:hover { background: var(--accent-muted); transform: translateY(-1px); }
+        .btn-secondary { background: var(--bg-input); color: var(--text-title); border: 1px solid var(--border); }
+        .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); padding: 6px 12px; width: auto; font-size: 12px; }
+
+        .result-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            border: 1px dashed var(--border);
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--accent-primary);
+            display: none;
+        }
+
+        .cat-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .list-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+
+        .item-chip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-input);
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin: 4px 0;
+            font-size: 14px;
+        }
+
+        .delete-icon { color: var(--text-dim); cursor: pointer; padding: 2px 6px; }
+        .delete-icon:hover { color: #f8fafc; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            max-width: 340px;
+            width: 100%;
+            padding: 24px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.2s ease-out;
+        }
+
+        .modal.active { transform: scale(1); }
+
+        .animate-fade { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>RPG Master Tool</h1>
+
+    <div class="card">
+        <div class="card-header"><h2>Генератор</h2></div>
+        <div class="input-group">
+            <label>Выбор сценария</label>
+            <select id="tableSelector"></select>
+        </div>
+        <button class="btn-primary" onclick="generateRandom()">🎲 Сформировать результат</button>
+        <div id="output" class="result-box animate-fade"></div>
+        <button id="copyBtn" class="btn-secondary" style="display:none; margin-top: 12px;" onclick="copyToClipboard()">📎 Копировать для AI</button>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2>Редактор таблиц</h2></div>
+        <div class="input-group">
+            <input type="text" id="newTableName" placeholder="Название новой таблицы...">
+            <button class="btn-secondary" style="margin-top: 10px;" onclick="addTable()">+ Создать таблицу</button>
+        </div>
+        <div id="editorUI" style="display:none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 20px 0 10px;">
+                <h3 style="margin: 0; font-size: 0.9rem; color: var(--accent-secondary);">Правка: <span id="currentEditingTable"></span></h3>
+                <button class="btn-ghost" onclick="confirmDeleteTable()">Удалить всё</button>
+            </div>
+            <div class="input-group" style="background: rgba(129, 140, 248, 0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(129, 140, 248, 0.2);">
+                <label>Новая категория</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="newCatName" placeholder="Напр: Инвентарь">
+                    <button class="btn-primary" style="width: auto; padding: 0 16px;" onclick="addCategory()">+</button>
+                </div>
+            </div>
+            <div id="categoriesList"></div>
+        </div>
+    </div>
+</div>
+
+<div id="confirmModal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" id="modalBox">
+        <div id="modalTitle" class="modal-title" style="color: white; font-weight: bold; margin-bottom: 10px;">Вы уверены?</div>
+        <div id="modalDesc" class="modal-desc" style="margin-bottom: 20px;">Это действие нельзя будет отменить.</div>
+        <div class="modal-actions" style="display: flex; gap: 10px;">
+            <button class="btn-secondary" onclick="closeModal()">Отмена</button>
+            <button id="modalConfirmBtn" class="btn-primary">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Регистрация Service Worker для PWA
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js');
+        });
+    }
+
+    const defaultData = {
+        "Встреча с NPC": {
+            "Пол": ["Мужской", "Женский", "Андрогин"],
+            "Возраст": ["Ребенок", "Юноша", "Зрелый", "Старец"],
+            "Характер": ["Дружелюбный", "Подозрительный", "Агрессивный", "Трусливый"],
+            "Особенность": ["Шрам на глазу", "Странный акцент", "Дорогой перстень", "Хромает"]
+        }
+    };
+
+    let data = JSON.parse(localStorage.getItem('rpgData')) || defaultData;
+
+    function openConfirm(title, desc, onConfirm) {
+        document.getElementById('modalTitle').innerText = title;
+        document.getElementById('modalDesc').innerText = desc;
+        const modal = document.getElementById('confirmModal');
+        const box = document.getElementById('modalBox');
+        modal.style.display = 'flex';
+        setTimeout(() => box.classList.add('active'), 10);
+        document.getElementById('modalConfirmBtn').onclick = () => { onConfirm(); closeModal(); };
+    }
+
+    function closeModal(e) {
+        if (e && e.target !== document.getElementById('confirmModal')) return;
+        const box = document.getElementById('modalBox');
+        box.classList.remove('active');
+        setTimeout(() => { document.getElementById('confirmModal').style.display = 'none'; }, 200);
+    }
+
+    function saveData() {
+        localStorage.setItem('rpgData', JSON.stringify(data));
+        renderSelectors();
+        showEditor();
+    }
+
+    function renderSelectors() {
+        const sel = document.getElementById('tableSelector');
+        const currentVal = sel.value;
+        const keys = Object.keys(data);
+        sel.innerHTML = keys.map(t => `<option value="${t}">${t}</option>`).join('');
+        if (keys.length > 0) { if (data[currentVal]) sel.value = currentVal; } 
+        else { document.getElementById('editorUI').style.display = 'none'; }
+    }
+
+    function generateRandom() {
+        const tableName = document.getElementById('tableSelector').value;
+        const table = data[tableName];
+        if (!table || Object.keys(table).length === 0) return alert("Добавьте категории.");
+        let result = `🎲 **RPG Prompt:** ${tableName}\n\n`;
+        for (let cat in table) {
+            if (table[cat].length > 0) {
+                const randomItem = table[cat][Math.floor(Math.random() * table[cat].length)];
+                result += `🔹 ${cat}: ${randomItem}\n`;
+            }
+        }
+        const out = document.getElementById('output');
+        out.innerText = result;
+        out.style.display = 'block';
+        document.getElementById('copyBtn').style.display = 'flex';
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('output').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyBtn');
+            const oldHtml = btn.innerHTML;
+            btn.innerHTML = "✨ Скопировано!";
+            setTimeout(() => btn.innerHTML = oldHtml, 2000);
+        });
+    }
+
+    function showEditor() {
+        const tableName = document.getElementById('tableSelector').value;
+        if (!tableName) return document.getElementById('editorUI').style.display = 'none';
+        document.getElementById('editorUI').style.display = 'block';
+        document.getElementById('currentEditingTable').innerText = tableName;
+        const list = document.getElementById('categoriesList');
+        list.innerHTML = '';
+        for (let cat in data[tableName]) {
+            const catDiv = document.createElement('div');
+            catDiv.className = 'cat-item animate-fade';
+            catDiv.innerHTML = `
+                <div class="list-row"><strong style="color: var(--accent-primary)">${cat}</strong><span class="delete-icon" onclick="confirmDeleteCategory('${cat}')">✕</span></div>
+                <div id="items-${cat}">
+                    ${data[tableName][cat].map((item, idx) => `
+                        <div class="item-chip"><span>${item}</span><span class="delete-icon" onclick="confirmDeleteItem('${cat}', ${idx})">×</span></div>
+                    `).join('')}
+                    <input type="text" placeholder="+ Добавить..." style="margin-top: 8px;" onkeydown="if(event.key==='Enter') addItem('${cat}', this.value)">
+                </div>`;
+            list.appendChild(catDiv);
+        }
+    }
+
+    function addTable() {
+        const name = document.getElementById('newTableName').value.trim();
+        if (name && !data[name]) { data[name] = {}; document.getElementById('newTableName').value = ''; saveData(); }
+    }
+
+    function confirmDeleteTable() {
+        const name = document.getElementById('tableSelector').value;
+        openConfirm("Удалить таблицу?", `Таблица "${name}" будет удалена.`, () => { delete data[name]; saveData(); });
+    }
+
+    function addCategory() {
+        const tableName = document.getElementById('tableSelector').value;
+        const catName = document.getElementById('newCatName').value.trim();
+        if (catName && !data[tableName][catName]) { data[tableName][catName] = []; document.getElementById('newCatName').value = ''; saveData(); }
+    }
+
+    function confirmDeleteCategory(cat) {
+        openConfirm("Удалить категорию?", `Категория "${cat}" будет удалена.`, () => {
+            const tableName = document.getElementById('tableSelector').value;
+            delete data[tableName][cat];
+            saveData();
+        });
+    }
+
+    function addItem(cat, value) {
+        const tableName = document.getElementById('tableSelector').value;
+        if (value.trim()) { data[tableName][cat].push(value.trim()); saveData(); }
+    }
+
+    function confirmDeleteItem(cat, idx) {
+        openConfirm("Удалить элемент?", "Удалить это значение?", () => {
+            const tableName = document.getElementById('tableSelector').value;
+            data[tableName][cat].splice(idx, 1);
+            saveData();
+        });
+    }
+
+    document.getElementById('tableSelector').addEventListener('change', showEditor);
+    renderSelectors();
+    showEditor();
+</script>
+</body>
+</html>
+
